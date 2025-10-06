@@ -1,0 +1,10 @@
+Este es un archivo de prueba para testear la funcionalidad de subida de documentos en Amnesia Cero.
+
+El sistema debería poder procesar este archivo y extraer su contenido para análisis posterior.
+
+Contenido de prueba:
+- Línea 1
+- Línea 2  
+- Línea 3
+
+Fin del archivo de prueba.

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amnesia Cero - AI Chat</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">Amnesia Cero</h1>
+                <div class="header-controls">
+                    <button class="new-session-btn" id="newSessionBtn" title="Nueva sesión (Ctrl+N)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"></path>
+                        </svg>
+                        Nueva Sesión
+                    </button>
+                    <button class="documents-btn" id="documentsBtn" title="Documentos">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        Documentos
+                    </button>
+                    <div class="connection-status">
+                        <span class="status-indicator" id="statusIndicator"></span>
+                        <span class="status-text" id="statusText">Connecting...</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Chat Area -->
+        <main class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <div class="message assistant-message">
+                        <div class="message-content">
+                            <p>¡Hola! Soy Amnesia Cero, tu asistente de IA con memoria persistente. Puedo recordar nuestras conversaciones anteriores y aprender sobre ti a lo largo del tiempo.</p>
+                            <p>¿En qué puedo ayudarte hoy?</p>
+                        </div>
+                        <div class="message-time" id="welcomeTime"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading indicator -->
+            <div class="loading-indicator" id="loadingIndicator" style="display: none;">
+                <div class="loading-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <span class="loading-text">Pensando...</span>
+            </div>
+        </main>
+
+        <!-- Document Panel (initially hidden) -->
+        <div class="document-panel" id="documentPanel" style="display: none;">
+            <div class="document-header">
+                <h2>Gestión de Documentos</h2>
+                <button class="close-documents-btn" id="closeDocumentsBtn">&times;</button>
+            </div>
+
+            <div class="document-content">
+                <!-- File Upload Area -->
+                <div class="upload-section">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-content">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14,2 14,8 20,8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10,9 9,9 8,9"></polyline>
+                            </svg>
+                            <h3>Arrastra archivos aquí o haz clic para seleccionar</h3>
+                            <p>Formatos soportados: PDF, TXT, DOCX</p>
+                            <input type="file" id="fileInput" accept=".pdf,.txt,.docx" multiple style="display: none;">
+                            <button class="btn btn-primary" id="selectFileBtn">Seleccionar Archivos</button>
+                        </div>
+                    </div>
+
+                    <!-- Upload Progress -->
+                    <div class="upload-progress" id="uploadProgress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <span class="progress-text" id="progressText">Subiendo...</span>
+                    </div>
+                </div>
+
+                <!-- Document List -->
+                <div class="documents-section">
+                    <div class="section-header">
+                        <h3>Documentos Subidos</h3>
+                        <button class="btn btn-secondary" id="refreshDocumentsBtn">Actualizar</button>
+                    </div>
+
+                    <div class="documents-list" id="documentsList">
+                        <div class="no-documents" id="noDocuments">
+                            <p>No hay documentos subidos aún.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document Analysis -->
+                <div class="analysis-section" id="analysisSection" style="display: none;">
+                    <div class="section-header">
+                        <h3>Análisis de Documento</h3>
+                        <div class="document-info" id="documentInfo"></div>
+                    </div>
+
+                    <div class="analysis-controls">
+                        <select id="analysisType" class="analysis-select">
+                            <option value="summary">Resumen</option>
+                            <option value="key_points">Puntos Clave</option>
+                            <option value="topics">Temas Principales</option>
+                            <option value="sentiment">Análisis de Sentimiento</option>
+                            <option value="question">Pregunta Específica</option>
+                        </select>
+
+                        <div class="analysis-options" id="analysisOptions">
+                            <!-- Options will be shown based on selected analysis type -->
+                        </div>
+
+                        <button class="btn btn-primary" id="analyzeBtn">Analizar</button>
+                    </div>
+
+                    <div class="analysis-results" id="analysisResults">
+                        <div class="results-header">
+                            <h4>Resultados del Análisis</h4>
+                            <button class="btn btn-secondary" id="closeAnalysisBtn">Cerrar</button>
+                        </div>
+                        <div class="results-content" id="resultsContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <footer class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    id="messageInput" 
+                    placeholder="Escribe tu mensaje aquí..." 
+                    rows="1"
+                    maxlength="2000"
+                ></textarea>
+                <button id="sendButton" class="send-button" disabled>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22,2 15,22 11,13 2,9"></polygon>
+                    </svg>
+                </button>
+            </div>
+            <div class="input-info">
+                <span class="char-count" id="charCount">0/2000</span>
+                <span class="session-info" id="sessionInfo">Nueva sesión</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Error Modal -->
+    <div class="modal" id="errorModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Error de Conexión</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="errorMessage">Ha ocurrido un error inesperado.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="retryButton">Reintentar</button>
+                <button class="btn btn-secondary" id="dismissButton">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

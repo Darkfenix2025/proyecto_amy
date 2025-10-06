@@ -1,0 +1,46 @@
+[
+  {
+    "name": "high_error_rate",
+    "condition": "error_rate > 0.1",
+    "severity": "high",
+    "channels": [
+      "log",
+      "email"
+    ],
+    "cooldown_minutes": 15,
+    "enabled": true
+  },
+  {
+    "name": "critical_error_threshold",
+    "condition": "critical_errors >= 5",
+    "severity": "critical",
+    "channels": [
+      "log",
+      "email",
+      "webhook"
+    ],
+    "cooldown_minutes": 5,
+    "enabled": true
+  },
+  {
+    "name": "component_failure",
+    "condition": "component_status == 'critical'",
+    "severity": "critical",
+    "channels": [
+      "log",
+      "email"
+    ],
+    "cooldown_minutes": 10,
+    "enabled": true
+  },
+  {
+    "name": "slow_response_time",
+    "condition": "average_response_time > 30",
+    "severity": "medium",
+    "channels": [
+      "log"
+    ],
+    "cooldown_minutes": 30,
+    "enabled": true
+  }
+]

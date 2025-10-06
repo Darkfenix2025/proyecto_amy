@@ -1,0 +1,69 @@
+{
+  "system": {
+    "cpu_count": 28,
+    "memory_total_gb": 63.75796127319336,
+    "memory_available_gb": 46.15160369873047,
+    "memory_percent": 27.6,
+    "process_memory_mb": 451.046875,
+    "process_memory_percent": 0.6908556281776574,
+    "process_cpu_percent": 0.0,
+    "thread_count": 55,
+    "disk_usage": {
+      "total_gb": 930.5901298522949,
+      "free_gb": 614.2797431945801,
+      "percent": 33.99030104777925
+    }
+  },
+  "memory": {
+    "vector_memory": {
+      "init_time": 5.3172736167907715,
+      "search_time": 0.2038576602935791,
+      "stats": {
+        "total_embeddings": 79,
+        "unique_sessions": 37,
+        "llm_distribution": {
+          "ollama": 36,
+          "gemini": 43
+        },
+        "has_context_count": 79,
+        "context_percentage": 100.0
+      },
+      "collection_count": 79
+    },
+    "structured_memory": {
+      "error": "StructuredMemory.get_user_profile() takes 1 positional argument but 2 were given"
+    },
+    "raw_memory": {
+      "error": "'RawMemory' object has no attribute 'get_recent_conversations'"
+    }
+  },
+  "llm": {
+    "error": "'LLMManager' object has no attribute 'get_available_llms'"
+  },
+  "context": {
+    "context_retrieval_time": 0.12938570976257324,
+    "prompt_building_time": 0.04871034622192383,
+    "total_context_time": 0.17809605598449707,
+    "context_tokens": 11,
+    "vector_conversations_count": 0,
+    "vector_profile_count": 0,
+    "has_structured_session": false,
+    "has_structured_profile": false,
+    "final_prompt_length": 63,
+    "estimated_final_tokens": 15
+  },
+  "conversation": {
+    "error": "'ProfileResult' object has no attribute 'total_time'",
+    "success": false,
+    "total_conversation_time": 92.7004325389862
+  },
+  "cache": {
+    "cache_stats": {},
+    "cache_count": 0,
+    "total_cache_size": 0
+  },
+  "recommendations": [
+    "Vector Memory tarda mucho en inicializar (>2s). Revisar configuración de ChromaDB.",
+    "CRÍTICO: Conversación completa tarda >10s. Optimización urgente necesaria."
+  ]
+}

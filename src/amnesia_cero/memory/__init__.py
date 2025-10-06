@@ -1,0 +1,1 @@
+"""Memory management system with hierarchical architecture."""

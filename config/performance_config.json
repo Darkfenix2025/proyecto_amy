@@ -1,0 +1,71 @@
+{
+  "cache_settings": {
+    "vector_search_cache": {
+      "max_size": 500,
+      "ttl": 3600,
+      "enabled": true
+    },
+    "context_cache": {
+      "max_size": 200,
+      "ttl": 1800,
+      "enabled": true
+    },
+    "default_cache": {
+      "max_size": 1000,
+      "ttl": 7200,
+      "enabled": true
+    }
+  },
+  "performance_thresholds": [
+    {
+      "metric": "memory_percent",
+      "warning_threshold": 70.0,
+      "critical_threshold": 90.0,
+      "check_interval": 30.0,
+      "enabled": true
+    },
+    {
+      "metric": "cpu_usage",
+      "warning_threshold": 80.0,
+      "critical_threshold": 95.0,
+      "check_interval": 30.0,
+      "enabled": true
+    },
+    {
+      "metric": "response_time",
+      "warning_threshold": 2.0,
+      "critical_threshold": 5.0,
+      "check_interval": 60.0,
+      "enabled": true
+    },
+    {
+      "metric": "vector_search_time",
+      "warning_threshold": 1.0,
+      "critical_threshold": 3.0,
+      "check_interval": 60.0,
+      "enabled": true
+    },
+    {
+      "metric": "context_build_time",
+      "warning_threshold": 0.5,
+      "critical_threshold": 2.0,
+      "check_interval": 60.0,
+      "enabled": true
+    }
+  ],
+  "optimization_settings": {
+    "thread_pool_size": 4,
+    "batch_size": 10,
+    "embedding_cache_size": 1000,
+    "max_context_tokens": 4000,
+    "cleanup_interval": 300,
+    "profiling_enabled": true,
+    "monitoring_enabled": true
+  },
+  "memory_optimization": {
+    "vector_search_batch_size": 5,
+    "context_compression_threshold": 8000,
+    "memory_cleanup_interval": 600,
+    "gc_threshold": 0.8
+  }
+}
