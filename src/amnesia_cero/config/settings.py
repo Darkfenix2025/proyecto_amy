@@ -28,14 +28,14 @@ class Settings(BaseSettings):
     
     # LLM Configuration
     ollama_base_url: str = Field(default="http://localhost:11434")
-    ollama_model: str = Field(default="gemma3:27b-it-qat")
+    ollama_model: str = Field(default="gemma3:4b-it-qat")
     ollama_model_small: str = Field(default="gemma3:12b-it-qat")
     ollama_embedding_model: str = Field(default="nomic-embed-text")
     huggingface_embedding_model: str = Field(default="google/embeddinggemma-300m")
     gemini_api_key: Optional[str] = Field(default=None)
     
     # Memory Configuration - Updated for larger context windows
-    max_context_tokens: int = Field(default=100000)  # Increased for gemini-2.5-pro (250k) and gemma3:27b-it-qat (128k)
+    max_context_tokens: int = Field(default=100000)  # Increased for gemini-2.5-pro (250k) and gemma3:4b-it-qat (128k)
     gemini_max_context_tokens: int = Field(default=250000)  # Gemini 2.5 Pro context window
     ollama_max_context_tokens: int = Field(default=128000)  # Gemma3 27B context window
     vector_search_top_k: int = Field(default=10)  # Increased for better document retrieval

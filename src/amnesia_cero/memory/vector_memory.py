@@ -263,26 +263,25 @@ class VectorMemory:
             logger.error(error_msg)
             raise VectorMemoryError(error_msg) from e
     
-    @profile_async
-    async def retrieve_relevant_conversations(
-        self, 
-        query: str, 
+    def retrieve_relevant_conversations(
+        self,
+        query: str,
         top_k: int = 5,
         session_filter: Optional[str] = None,
         include_metadata: bool = True
     ) -> List[Dict[str, Any]]:
         """
         Retrieve conversations most relevant to a query (optimized with caching).
-        
+
         Args:
             query: Query text to search for
             top_k: Number of results to return
             session_filter: Optional session ID to filter by
             include_metadata: Whether to include metadata in results
-            
+
         Returns:
             List of relevant conversation data
-            
+
         Raises:
             VectorMemoryError: If retrieval fails
         """
@@ -292,21 +291,19 @@ class VectorMemory:
         if cached_result is not None:
             logger.debug(f"Retrieved {len(cached_result)} conversations from cache")
             return cached_result
-        
+
         try:
-            # Run in thread pool to avoid blocking
-            result = await asyncio.get_event_loop().run_in_executor(
-                self._executor,
-                self._retrieve_conversations_sync,
+            # Call the sync method directly
+            result = self._retrieve_conversations_sync(
                 query, top_k, session_filter, include_metadata
             )
-            
+
             # Cache the result
             vector_search_cache.set_search_results(query, top_k, "conversations", result)
-            
+
             logger.debug(f"Retrieved {len(result)} relevant conversations for query")
             return result
-            
+
         except Exception as e:
             error_msg = f"Failed to retrieve relevant conversations: {e}"
             logger.error(error_msg)
@@ -612,14 +609,54 @@ class VectorMemory:
         try:
             # Validate profile aspect
             allowed_aspects = [
-                'preference', 'pattern', 'interest', 'communication_style', 
+                'preference', 'pattern', 'interest', 'communication_style',
                 'general', 'behavior', 'context'
             ]
             if profile_aspect not in allowed_aspects:
                 raise VectorMemoryError(f"Profile aspect must be one of {allowed_aspects}")
-            
-            # For now, return a placeholder - this method needs full implementation
-            return "placeholder_id"
+
+            # Prepare text for embedding based on aspect
+            if text_override:
+                embed_text = text_override
+            else:
+                embed_text = self._generate_profile_text(profile, profile_aspect)
+
+            # Generate embedding
+            embedding = self._generate_embedding(embed_text)
+
+            # Create embedding ID
+            embedding_id = str(uuid.uuid4())
+
+            # Prepare metadata
+            metadata = {
+                "profile_id": profile.id,
+                "profile_aspect": profile_aspect,
+                "profile_name": profile.name or "anonymous",
+                "communication_style": profile.communication_style,
+                "interaction_count": profile.interaction_count,
+                "last_profile_update": profile.last_updated.isoformat(),
+                "stored_at": datetime.now(timezone.utc).isoformat(),
+                "text_length": len(embed_text)
+            }
+
+            # Add aspect-specific metadata
+            if profile_aspect == "preference":
+                metadata["preference_count"] = len(profile.preferences)
+            elif profile_aspect == "interest":
+                metadata["interest_count"] = len(profile.topics_of_interest)
+            elif profile_aspect == "pattern":
+                metadata["pattern_count"] = len(profile.conversation_patterns)
+
+            # Store in ChromaDB
+            self.profile_collection.add(
+                embeddings=[embedding],
+                documents=[embed_text],
+                metadatas=[metadata],
+                ids=[embedding_id]
+            )
+
+            logger.info(f"Stored profile embedding: {embedding_id} (aspect: {profile_aspect})")
+            return embedding_id
             
         except Exception as e:
             error_msg = f"Failed to store profile embedding: {e}"
@@ -665,7 +702,7 @@ class VectorMemory:
             embedding_id = f"profile_{user_id}_{uuid.uuid4().hex[:8]}"
             
             # Store in ChromaDB
-            self.user_profile_collection.add(
+            self.profile_collection.add(
                 embeddings=[embedding],
                 documents=[profile_text],
                 metadatas=[storage_metadata],

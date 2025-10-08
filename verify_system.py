@@ -62,10 +62,10 @@ def verify_settings():
         
         # Check model configurations
         print_info(f"Modelo Ollama: {settings.ollama_model}")
-        if settings.ollama_model == "gemma3:27b-it-qat":
+        if settings.ollama_model == "gemma3:4b-it-qat":
             print_success("Modelo Ollama configurado correctamente")
         else:
-            print_error(f"Modelo Ollama incorrecto. Esperado: gemma3:27b-it-qat, Actual: {settings.ollama_model}")
+            print_error(f"Modelo Ollama incorrecto. Esperado: gemma3:4b-it-qat, Actual: {settings.ollama_model}")
         
         # Check API key
         if settings.gemini_api_key:
@@ -350,7 +350,7 @@ async def main():
     if passed == total:
         print_success("¡Todas las verificaciones pasaron exitosamente!")
         print_info("El sistema está correctamente configurado con:")
-        print_info("  • Modelos: gemini-2.5-pro (API) y gemma3:27b-it-qat (local)")
+        print_info("  • Modelos: gemini-2.5-pro (API) y gemma3:4b-it-qat (local)")
         print_info("  • Ventanas de contexto: 250k tokens (Gemini), 128k tokens (Ollama)")
         print_info("  • Procesamiento de documentos: PDF, TXT, DOCX")
         print_info("  • Análisis de documentos: resumen, preguntas, puntos clave, temas, sentimiento")

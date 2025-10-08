@@ -1408,15 +1408,15 @@ class ConversationGraph:
     def _update_profile_json_directly(self, user_id: str, profile_data: Dict[str, Any]) -> None:
         """
         Update profile JSON directly (temporary solution).
-        
+
         Args:
             user_id: User identifier
-            profile_data: Profile data to store
+            profile_data: Profile data to merge into existing profile
         """
         try:
             # Get the structured memory profile path
             profile_path = self.structured_memory.user_profile_path
-            
+
             # Read existing data
             try:
                 with open(profile_path, 'r', encoding='utf-8') as f:
@@ -1428,19 +1428,39 @@ class ConversationGraph:
                         "last_updated": datetime.now(timezone.utc).isoformat(),
                         "version": "1.0"
                     },
-                    "profile": None
+                    "profile": {}
                 }
-            
-            # Update profile data
-            existing_data["profile"] = profile_data
+
+            # Get existing profile or create empty dict
+            existing_profile = existing_data.get("profile", {})
+
+            # Merge profile data properly
+            for key, value in profile_data.items():
+                if key in existing_profile:
+                    # Handle different data types for merging
+                    if isinstance(existing_profile[key], dict) and isinstance(value, dict):
+                        # Merge dictionaries (e.g., personal_info)
+                        existing_profile[key].update(value)
+                    elif isinstance(existing_profile[key], list) and isinstance(value, list):
+                        # Merge lists without duplicates (e.g., topics_of_interest)
+                        existing_profile[key] = list(set(existing_profile[key] + value))
+                    else:
+                        # For other types, update with new value
+                        existing_profile[key] = value
+                else:
+                    # New key, add it
+                    existing_profile[key] = value
+
+            # Update the data structure
+            existing_data["profile"] = existing_profile
             existing_data["metadata"]["last_updated"] = datetime.now(timezone.utc).isoformat()
-            
+
             # Write back to file
             with open(profile_path, 'w', encoding='utf-8') as f:
                 json.dump(existing_data, f, indent=2, ensure_ascii=False)
-            
-            logger.debug(f"Profile JSON updated directly for user {user_id}")
-            
+
+            logger.debug(f"Profile JSON merged and updated for user {user_id}")
+
         except Exception as e:
             logger.error(f"Failed to update profile JSON directly: {e}")
     

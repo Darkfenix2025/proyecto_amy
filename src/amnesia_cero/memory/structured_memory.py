@@ -182,48 +182,124 @@ class StructuredMemory:
     
     def update_session_summary(self, session: Session) -> None:
         """
-        Update or add a session summary.
-        
+        Update or add a session summary. Merges with existing data instead of overwriting.
+
         Args:
             session: Session object to summarize
-            
+
         Raises:
             StructuredMemoryError: If update operation fails
         """
         try:
             # Read current summaries
             summaries_data = self._read_json_file(self.session_summaries_path)
-            
-            # Create session summary
-            session_summary = {
-                "id": session.id,
-                "start_time": session.start_time.isoformat(),
-                "end_time": session.end_time.isoformat() if session.end_time else None,
-                "duration_minutes": session.duration_minutes,
-                "conversation_count": session.conversation_count,
-                "summary": session.summary,
-                "key_topics": session.key_topics,
-                "profile_updates": session.profile_updates,
-                "is_active": session.is_active,
-                "last_updated": datetime.now(timezone.utc).isoformat()
-            }
-            
+
+            # Check if session already exists
+            existing_session = summaries_data["sessions"].get(session.id)
+
+            if existing_session:
+                # Merge with existing session data
+                session_summary = {
+                    "id": session.id,
+                    # Preserve original start time
+                    "start_time": existing_session.get("start_time", session.start_time.isoformat()),
+                    "end_time": session.end_time.isoformat() if session.end_time else existing_session.get("end_time"),
+                    "duration_minutes": session.duration_minutes or existing_session.get("duration_minutes"),
+                    # Increment conversation count instead of replacing
+                    "conversation_count": max(session.conversation_count, existing_session.get("conversation_count", 0)),
+                    # Merge summaries intelligently
+                    "summary": self._merge_session_summaries(existing_session.get("summary", ""), session.summary),
+                    # Merge key topics without duplicates
+                    "key_topics": list(set(existing_session.get("key_topics", []) + (session.key_topics or []))),
+                    # Merge profile updates
+                    "profile_updates": existing_session.get("profile_updates", []) + (session.profile_updates or []),
+                    "is_active": session.is_active if session.is_active is not None else existing_session.get("is_active", True),
+                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                    # Preserve conversation history if it exists
+                    "conversation_history": existing_session.get("conversation_history", [])
+                }
+                logger.debug(f"Merged session summary for existing session: {session.id}")
+            else:
+                # Create new session summary
+                session_summary = {
+                    "id": session.id,
+                    "start_time": session.start_time.isoformat(),
+                    "end_time": session.end_time.isoformat() if session.end_time else None,
+                    "duration_minutes": session.duration_minutes,
+                    "conversation_count": session.conversation_count,
+                    "summary": session.summary,
+                    "key_topics": session.key_topics or [],
+                    "profile_updates": session.profile_updates or [],
+                    "is_active": session.is_active,
+                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                    "conversation_history": []
+                }
+                logger.debug(f"Created new session summary: {session.id}")
+
             # Update sessions data
             summaries_data["sessions"][session.id] = session_summary
-            
+
             # Update metadata
             summaries_data["metadata"]["last_updated"] = datetime.now(timezone.utc).isoformat()
             summaries_data["metadata"]["total_sessions"] = len(summaries_data["sessions"])
-            
+
             # Write updated data
             self._write_json_file(self.session_summaries_path, summaries_data)
-            
+
             logger.info(f"Updated session summary: {session.id}")
-            
+
         except Exception as e:
             error_msg = f"Failed to update session summary {session.id}: {e}"
             logger.error(error_msg)
             raise StructuredMemoryError(error_msg) from e
+
+    def _merge_session_summaries(self, existing_summary: str, new_summary: str) -> str:
+        """
+        Merge two session summaries intelligently.
+
+        Args:
+            existing_summary: The existing session summary
+            new_summary: The new summary to merge
+
+        Returns:
+            Merged summary text
+        """
+        try:
+            if not existing_summary:
+                return new_summary
+            if not new_summary:
+                return existing_summary
+
+            # If they're the same, return one
+            if existing_summary.strip() == new_summary.strip():
+                return existing_summary
+
+            # If new summary is just a number or very short, it might be a count
+            if len(new_summary.strip()) < 10 and new_summary.strip().isdigit():
+                # Update conversation count in existing summary
+                if "conversations" in existing_summary.lower():
+                    # Replace the count
+                    import re
+                    existing_summary = re.sub(r'(\d+)\s+conversations?', f'{new_summary} conversations', existing_summary)
+                    return existing_summary
+                else:
+                    return f"{existing_summary} ({new_summary} conversations)"
+
+            # For longer summaries, combine them
+            # Remove duplicate information and create a coherent summary
+            combined = f"{existing_summary.strip()}"
+            if new_summary.strip() not in combined:
+                combined += f" {new_summary.strip()}"
+
+            # Limit length to prevent excessive growth
+            if len(combined) > 500:
+                combined = combined[:497] + "..."
+
+            return combined
+
+        except Exception as e:
+            logger.warning(f"Failed to merge session summaries: {e}")
+            return existing_summary or new_summary
     
     def get_session_summary(self, session_id: str) -> Optional[Dict[str, Any]]:
         """
@@ -514,35 +590,75 @@ class StructuredMemory:
     
     def update_user_profile(self, profile: UserProfile) -> None:
         """
-        Update or create the user profile.
-        
+        Update or create the user profile. Merges with existing profile data instead of overwriting.
+
         Args:
             profile: UserProfile object to store
-            
+
         Raises:
             StructuredMemoryError: If update operation fails
         """
         try:
             # Read current profile data
             profile_data = self._read_json_file(self.user_profile_path)
-            
-            # Store the profile
-            profile_dict = profile.to_dict()
+
+            # Check if profile already exists
+            existing_profile_dict = profile_data.get("profile")
+
+            if existing_profile_dict:
+                # Merge with existing profile
+                existing_profile = UserProfile.from_dict(existing_profile_dict)
+
+                # Merge the new profile data with existing data
+                # Update fields that are set in the new profile
+                if profile.name:
+                    existing_profile.name = profile.name
+                if profile.preferences:
+                    existing_profile.preferences.update(profile.preferences)
+                if profile.conversation_patterns:
+                    # Merge patterns without duplicates
+                    existing_patterns = set(existing_profile.conversation_patterns or [])
+                    new_patterns = set(profile.conversation_patterns)
+                    existing_profile.conversation_patterns = list(existing_patterns.union(new_patterns))
+                if profile.topics_of_interest:
+                    # Merge topics without duplicates
+                    existing_topics = set(existing_profile.topics_of_interest or [])
+                    new_topics = set(profile.topics_of_interest)
+                    existing_profile.topics_of_interest = list(existing_topics.union(new_topics))
+                if profile.communication_style:
+                    existing_profile.communication_style = profile.communication_style
+                if profile.last_updated:
+                    existing_profile.last_updated = profile.last_updated
+
+                # Update interaction count if higher
+                if profile.interaction_count and profile.interaction_count > (existing_profile.interaction_count or 0):
+                    existing_profile.interaction_count = profile.interaction_count
+
+                # Convert merged profile to dict
+                profile_dict = existing_profile.to_dict()
+                logger.debug(f"Merged profile data for existing profile: {profile.id}")
+            else:
+                # Create new profile
+                profile_dict = profile.to_dict()
+                logger.debug(f"Created new profile: {profile.id}")
+
+            # Add storage timestamp
             profile_dict["stored_at"] = datetime.now(timezone.utc).isoformat()
-            
+
+            # Store the profile
             profile_data["profile"] = profile_dict
-            
+
             # Update metadata
             profile_data["metadata"]["last_updated"] = datetime.now(timezone.utc).isoformat()
             if "profile_updates_count" not in profile_data["metadata"]:
                 profile_data["metadata"]["profile_updates_count"] = 0
             profile_data["metadata"]["profile_updates_count"] += 1
-            
+
             # Write updated data
             self._write_json_file(self.user_profile_path, profile_data)
-            
+
             logger.info(f"Updated user profile: {profile.id}")
-            
+
         except Exception as e:
             error_msg = f"Failed to update user profile {profile.id}: {e}"
             logger.error(error_msg)

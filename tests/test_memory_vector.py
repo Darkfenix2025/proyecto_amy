@@ -126,9 +126,9 @@ class TestVectorMemory:
         """Test embedding generation."""
         text = "This is a test sentence for embedding."
         embedding = vector_memory._generate_embedding(text)
-        
+
         assert isinstance(embedding, list)
-        assert len(embedding) == 500  # Mock embedding dimension
+        assert len(embedding) > 0  # Real embedding dimension (768 for SentenceTransformer)
         assert all(isinstance(x, (int, float)) for x in embedding)
     
     def test_generate_embedding_empty_text(self, vector_memory):

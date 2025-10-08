@@ -392,33 +392,131 @@ class OptimizedVectorMemory:
                 "context_percentage": 0.0
             }
     def store_conversation_embedding(self, conversation, text_override: Optional[str] = None) -> str:
-        """Store conversation embedding (simplified for optimization)."""
+        """Store conversation embedding in ChromaDB."""
         try:
-            # For optimization, we'll store a simplified version
+            # Get collections (lazy initialization)
+            conversation_collection, _ = self._get_collections()
+
+            # Prepare text for embedding
+            if text_override:
+                text = text_override
+            else:
+                # Create text from conversation object
+                user_msg = getattr(conversation, 'user_message', '')
+                assistant_msg = getattr(conversation, 'assistant_response', '')
+                text = f"{user_msg} {assistant_msg}".strip()
+
+            if not text:
+                raise VectorMemoryError("No text available for embedding")
+
+            # Generate embedding
+            embedding = self._generate_embedding_cached(text)
+
+            # Prepare metadata (ChromaDB requires simple types: str, int, float, bool, None)
+            metadata = {
+                "conversation_id": getattr(conversation, 'id', str(uuid.uuid4())),
+                "session_id": getattr(conversation, 'session_id', ''),
+                "user_id": getattr(conversation, 'user_id', ''),
+                "timestamp": getattr(conversation, 'timestamp', datetime.now(timezone.utc)).isoformat(),
+                "llm_used": getattr(conversation, 'llm_used', ''),
+                "context_used": str(getattr(conversation, 'context_used', [])),  # Convert list to string
+                "stored_at": datetime.now(timezone.utc).isoformat()
+            }
+
+            # Generate unique ID
             embedding_id = str(uuid.uuid4())
+
+            # Store in ChromaDB
+            conversation_collection.add(
+                ids=[embedding_id],
+                embeddings=[embedding],
+                documents=[text],
+                metadatas=[metadata]
+            )
+
             logger.debug(f"Stored conversation embedding: {embedding_id}")
             return embedding_id
+
         except Exception as e:
             logger.error(f"Failed to store conversation embedding: {e}")
             return str(uuid.uuid4())
     
     def store_profile_text_embedding(self, profile_text: str, user_id: str, metadata: Optional[Dict[str, Any]] = None) -> str:
-        """Store profile text embedding (simplified for optimization)."""
+        """Store profile text embedding in ChromaDB."""
         try:
-            # For optimization, we'll store a simplified version
-            embedding_id = f"profile_{user_id}_{uuid.uuid4().hex[:8]}"
+            # Get collections (lazy initialization)
+            _, profile_collection = self._get_collections()
+
+            if not profile_text or not profile_text.strip():
+                raise VectorMemoryError("Cannot store empty profile text")
+
+            # Generate embedding
+            embedding = self._generate_embedding_cached(profile_text.strip())
+
+            # Prepare metadata
+            full_metadata = {
+                "user_id": user_id,
+                "profile_aspect": metadata.get("type", "general") if metadata else "general",
+                "source": metadata.get("source", "unknown") if metadata else "unknown",
+                "conversation_id": metadata.get("conversation_id", "") if metadata else "",
+                "timestamp": metadata.get("timestamp", datetime.now(timezone.utc).isoformat()) if metadata else datetime.now(timezone.utc).isoformat(),
+                "stored_at": datetime.now(timezone.utc).isoformat()
+            }
+
+            # Generate unique ID
+            embedding_id = f"profile_{user_id}_{uuid.uuid4().hex[:12]}"
+
+            # Store in ChromaDB
+            profile_collection.add(
+                ids=[embedding_id],
+                embeddings=[embedding],
+                documents=[profile_text],
+                metadatas=[full_metadata]
+            )
+
             logger.debug(f"Stored profile text embedding: {embedding_id}")
             return embedding_id
+
         except Exception as e:
             logger.error(f"Failed to store profile text embedding: {e}")
             return f"profile_{user_id}_{uuid.uuid4().hex[:8]}"
     
     def retrieve_relevant_profile_info(self, query: str, user_id: str = None, top_k: int = 3) -> List[Dict[str, Any]]:
-        """Retrieve relevant profile information (simplified for optimization)."""
+        """Retrieve relevant profile information from ChromaDB."""
         try:
-            # For optimization, return empty list for now
-            logger.debug(f"Retrieved {0} profile items for query")
-            return []
+            # Get collections (lazy initialization)
+            _, profile_collection = self._get_collections()
+
+            # Generate query embedding
+            query_embedding = self._generate_embedding_cached(query)
+
+            # Prepare where clause for filtering by user_id if provided
+            where_clause = {"user_id": user_id} if user_id else None
+
+            # Query ChromaDB
+            results = profile_collection.query(
+                query_embeddings=[query_embedding],
+                n_results=top_k,
+                where=where_clause,
+                include=["documents", "metadatas", "distances"]
+            )
+
+            # Process results
+            relevant_profile_info = []
+
+            if results['documents'] and results['documents'][0]:
+                for i, document in enumerate(results['documents'][0]):
+                    profile_item = {
+                        "text": document,
+                        "distance": results['distances'][0][i],
+                        "similarity": 1 - results['distances'][0][i],
+                        "metadata": results['metadatas'][0][i] if results['metadatas'] and results['metadatas'][0] else {}
+                    }
+                    relevant_profile_info.append(profile_item)
+
+            logger.debug(f"Retrieved {len(relevant_profile_info)} profile items for query")
+            return relevant_profile_info
+
         except Exception as e:
             logger.error(f"Failed to retrieve profile info: {e}")
             return []
@@ -448,12 +546,41 @@ class OptimizedVectorMemory:
             }
     
     def store_profile_embedding(self, profile_data: str, metadata: Optional[Dict[str, Any]] = None) -> str:
-        """Store profile embedding (simplified for optimization)."""
+        """Store profile embedding in ChromaDB."""
         try:
-            # For optimization, we'll store a simplified version
-            embedding_id = f"profile_embedding_{uuid.uuid4().hex[:8]}"
+            # Get collections (lazy initialization)
+            _, profile_collection = self._get_collections()
+
+            if not profile_data or not profile_data.strip():
+                raise VectorMemoryError("Cannot store empty profile data")
+
+            # Generate embedding
+            embedding = self._generate_embedding_cached(profile_data.strip())
+
+            # Prepare metadata
+            full_metadata = {
+                "profile_aspect": "general",
+                "source": "profile_update",
+                "stored_at": datetime.now(timezone.utc).isoformat()
+            }
+
+            if metadata:
+                full_metadata.update(metadata)
+
+            # Generate unique ID
+            embedding_id = f"profile_embedding_{uuid.uuid4().hex[:12]}"
+
+            # Store in ChromaDB
+            profile_collection.add(
+                ids=[embedding_id],
+                embeddings=[embedding],
+                documents=[profile_data],
+                metadatas=[full_metadata]
+            )
+
             logger.debug(f"Stored profile embedding: {embedding_id}")
             return embedding_id
+
         except Exception as e:
             logger.error(f"Failed to store profile embedding: {e}")
             return f"profile_embedding_{uuid.uuid4().hex[:8]}"

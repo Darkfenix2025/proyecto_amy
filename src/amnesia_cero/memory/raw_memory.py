@@ -152,17 +152,21 @@ class RawMemory:
             logger.error(error_msg)
             raise RawMemoryError(error_msg) from e
     
-    def get_conversation_logs(self, session_id: str) -> List[Dict[str, Any]]:
+    def get_conversation_logs(self, session_id: str, limit: Optional[int] = None) -> List[Dict[str, Any]]:
         """
         Get conversation logs for a session (alias for get_session_conversations).
-        
+
         Args:
             session_id: ID of the session
-            
+            limit: Optional maximum number of conversations to return
+
         Returns:
             List of conversation data dicts
         """
-        return self.get_session_conversations(session_id)
+        conversations = self.get_session_conversations(session_id)
+        if limit is not None:
+            conversations = conversations[-limit:]  # Get most recent conversations
+        return conversations
     
     def get_session_conversations(self, session_id: str) -> List[Dict[str, Any]]:
         """

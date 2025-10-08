@@ -113,7 +113,7 @@ async def main():
             print("[SUCCESS] All basic tests completed successfully!")
             print("\n[INFO] Next steps:")
             print("   1. Configure your Gemini API key in .env file")
-            print("   2. Install Ollama and pull the gemma3:27b-it-qat model")
+            print("   2. Install Ollama and pull the gemma3:4b-it-qat model")
             print("   3. Run the full system with: python -m amnesia_cero")
             print("   4. Test document upload via the web interface")
         else:

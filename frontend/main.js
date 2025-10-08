@@ -9,10 +9,13 @@ let mainWindow;
 // Backend API configuration
 const API_BASE_URL = 'http://127.0.0.1:8000';
 
-// Session persistence
-const SESSION_FILE = path.join(app.getPath('userData'), 'session.json');
+// Session persistence - will be initialized when app is ready
+let SESSION_FILE;
 
 function createWindow() {
+  // Initialize session file path now that app is ready
+  SESSION_FILE = path.join(app.getPath('userData'), 'session.json');
+
   // Create the browser window
   mainWindow = new BrowserWindow({
     width: 1200,
